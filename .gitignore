@@ -1,6 +1,8 @@
 APIs/
-*.DS_Store
-*.zip
+**.DS_Store
+**.zip
+**/circuits/
+**/plots/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
