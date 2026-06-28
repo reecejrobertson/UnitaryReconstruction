@@ -1,9 +1,13 @@
 import numpy as np
+from scipy import linalg
 from qiskit import transpile
 from itertools import product
 from qiskit import QuantumCircuit
+from qutip import Qobj, unstack_columns
 from qiskit_aer.aerprovider import AerSimulator
 from qiskit.visualization import plot_state_city
+from qiskit_experiments.library import ProcessTomography
+from qiskit_ibm_runtime.fake_provider import FakeAthensV2
 from qiskit_ibm_runtime import QiskitRuntimeService, SamplerV2
 
 #===============================================================================
@@ -41,12 +45,17 @@ class CnotTest:
         '''
 
         # Verify the backend.
-        deviceName = backend.name
-        if '(' in deviceName:
-            deviceName = deviceName.split('(')[1].split(')')[0] + '-sim'
-        deviceName = deviceName[4:]
-        if deviceName not in DEVICES and deviceName not in SIMULATORS:
-            raise ValueError(f'Unsupported device: {backend.name}')
+        if backend.name == 'fake_athens':
+            deviceName = 'athens-sim'
+        elif 'aer_simulator' in  backend.name:
+            deviceName = 'noiseless-sim'
+        else:
+            deviceName = backend.name
+            if '(' in deviceName:
+                deviceName = deviceName.split('(')[1].split(')')[0] + '-sim'
+            deviceName = deviceName[4:]
+            if deviceName not in DEVICES and deviceName not in SIMULATORS:
+                raise ValueError(f'Unsupported device: {backend.name}')
 
         # Save the parameters.
         self.directory = directory
@@ -235,6 +244,44 @@ class CnotTest:
 
         print('End visualization')
 
+    def processTomography(self):
+
+        for targetQubit in self.targets:
+
+            # Define a list with the control and target qubits.
+            qubitList = [self.control, targetQubit]
+
+            # Create new Experiment and QuantumCircuit objects.
+            experiment = self.Experiment(targetQubit, 'process')
+            circuit = QuantumCircuit(self.backend.num_qubits)
+
+            # Apply the CNOT gate between the control and target qubits.
+            circuit.cx(self.control, targetQubit)
+            transpiledCircuit = transpile(circuit, self.backend, optimization_level=0)
+            experiment.circuit = transpiledCircuit
+
+            # Execute process tomography on the simulator.
+            qptexp = ProcessTomography(
+                transpiledCircuit,
+                # physical_qubits=np.arange(0, self.backend.num_qubits),
+                measurement_indices=qubitList,
+                preparation_indices=qubitList,
+                # basis_indices=(qubitList, qubitList)
+            )
+            qptdata = qptexp.run(
+                backend=self.backend,
+                shots=self.shots,
+            ).block_for_results()
+
+            # Extract the Choi matrix and Kraus operators
+            choiMatrix = qptdata.analysis_results('state', dataframe=True).iloc[0].value
+            krausOps = choiToKraus(choiMatrix)
+            krausList = [(krausOps[i].dag())*krausOps[i] for i in range(len(krausOps))]
+            with open(f'{self.directory}/processTomography/choi/cx({self.control},{targetQubit});{self.deviceName}.txt', 'w+') as file:
+                file.write(str(choiMatrix))
+            with open(f'{self.directory}/processTomography/kraus/cx({self.control},{targetQubit});{self.deviceName}.txt', 'w+') as file:
+                file.write(str(krausList))
+
 #===============================================================================
 #                                 FUNCTIONS
 #===============================================================================
@@ -255,6 +302,10 @@ def loadDevices():
     for device in DEVICES:
         backends[device] = service.backend(f'ibm_{device}')
         backends[f'{device}-sim'] = AerSimulator.from_backend(backends[device])
+
+    # Get a noiseless simulator and small simulator backends.
+    backends['noiseless-sim'] = AerSimulator(method='density_matrix')
+    backends['athens-sim'] = FakeAthensV2()
 
     # Verify the backends.
     for deviceName, backend in backends.items():
@@ -306,3 +357,21 @@ def getEigenvalues(pauliString):
 
     # Return mapping from basis states to eigenvalues.
     return eigenvalues
+
+def choiToKraus(choiMatrix):
+    '''
+    Takes a Choi matrix and returns a list of Kraus operators.
+    This is taken 1:1 from qutip:
+        https://qutip.org/docs/4.0.2/modules/qutip/superop_reps.html.
+    Args:
+        choiMatrix (Qobj): The Choi matrix to convert.
+    Returns:
+        list: A list of Kraus operators as Qobj instances.
+    '''
+
+    vals, vecs = linalg.eig(choiMatrix)
+    vecs = [np.array(_) for _ in zip(*vecs)]
+    eigenstuff = zip(vals, vecs)
+    return [
+        Qobj(np.sqrt(val) * unstack_columns(vec)) for val, vec in eigenstuff
+    ]
