@@ -17,7 +17,7 @@ PAULIS = {
     'Z': np.array([1, 0, 0, -1], dtype=complex).reshape(2,2)
 }
 
-DEVICES = ['fez', 'marrakesh', 'torino']
+DEVICES = ['kingston', 'fez', 'marrakesh']
 SIMULATORS= [f'{device}-sim' for device in DEVICES]
 
 #===============================================================================
@@ -83,6 +83,8 @@ class CnotTest:
         Execute the CNOT test.
         '''
 
+        print('Begin experiments')
+
         # Generate the Pauli bases for state tomography.
         pauliList = genPaulis(2, includeIdentity=False)
 
@@ -91,6 +93,9 @@ class CnotTest:
         
         # Perform the experiment for each target qubit and preparation gates.
         for targetQubit in self.targets:
+
+            print(f'CNOT({self.control}, {targetQubit})')
+
             for prep in self.preps:
 
                 # Create new Experiment and QuantumCircuit objects.
@@ -160,7 +165,7 @@ class CnotTest:
                 tomography = {}
                 for i, result in enumerate(results):
                     counts = {}
-                    bitstrings = result.data.measure.get_bitstrings()
+                    bitstrings = result.data.meas.get_bitstrings()
                     for bitstring in bitstrings:
                         counts[bitstring] = counts.get(bitstring, 0) + 1
                     tomography[pauliList[i]] = counts
@@ -172,10 +177,14 @@ class CnotTest:
                 experiments.append(experiment)
         self.experiments = experiments
 
+        print('End experiments')
+
     def process(self):
         '''
         Process the tomography data to compute density matrices.
         '''
+
+        print('Begin processing')
 
         # Generate all Pauli bases for 2 qubits (including identity).
         paulis = genPaulis(2, includeIdentity=True)
@@ -207,6 +216,8 @@ class CnotTest:
                 # Save the density matrix to a file.
                 np.save(f'{self.directory}/matrices/{experiment.prep[0]}({self.control});{experiment.prep[1]}({experiment.target});cx({self.control},{experiment.target});{self.deviceName}.npy', experiment.densityMatrix)
 
+        print('End processing')
+
     def visualize(self, compact=True):
         '''
         Visualize the density matrices of the experiments.
@@ -214,11 +225,15 @@ class CnotTest:
             compact (bool): If True, only display the first and last plots.
         '''
 
+        print('Begin visualization')
+
         for i, experiment in enumerate(self.experiments):
             plot_state_city(experiment.densityMatrix, title=f'{experiment.prep[0]}({self.control}); {experiment.prep[1]}({experiment.target}); cx({self.control}, {experiment.target}) on {self.deviceName}', filename=f'{self.directory}/plots/{experiment.prep[0]}({self.control});{experiment.prep[1]}({experiment.target});cx({self.control},{experiment.target});{self.deviceName}.png')
             if compact and i not in range(0, len(self.preps)) and i not in range(len(self.experiments)-len(self.preps), len(self.experiments)):
                 continue
             display(plot_state_city(experiment.densityMatrix, title=f'{experiment.prep[0]}({self.control}); {experiment.prep[1]}({experiment.target}); cx({self.control}, {experiment.target}) on {self.deviceName}'))
+
+        print('End visualization')
 
 #===============================================================================
 #                                 FUNCTIONS
