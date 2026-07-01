@@ -1,0 +1,14 @@
+HEADER \usepackage{amsmath}
+HEADER \usepackage{xcolor}
+GATESIZE 15
+
+a W q_{\lceil n/2 \rceil}
+b W q_{\lceil n/2 \rceil + 1}
+
+b G $R_z(\pi/2)$ width=42
+b G $\sqrt{x}$ width=20
+b G $R_z(\pi/2)$ width=42
+a b
+b G $R_z(\pi/2)$ width=42
+b G $\sqrt{x}$ width=20
+b G $R_z(\pi/2)$ width=42

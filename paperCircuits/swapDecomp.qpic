@@ -1,0 +1,16 @@
+HEADER \usepackage{amsmath}
+HEADER \usepackage{xcolor}
+GATESIZE 15
+
+a W q_i
+b W q_{i+1}
+
+a G $\sqrt{x}$ width=20
+b G $\sqrt{x}$ width=20
+a b
+a G $\sqrt{x}$ width=20
+b G $\sqrt{x}$ width=20
+a b
+a G $\sqrt{x}$ width=20
+b G $\sqrt{x}$ width=20
+a b

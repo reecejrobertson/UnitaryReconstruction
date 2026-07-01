@@ -1,0 +1,39 @@
+HEADER \usepackage{amsmath}
+HEADER \usepackage{xcolor}
+GATESIZE 15
+
+a W q_0
+b W q_1
+c W q_2
+d W color=white height=20
+e W color=white height=6
+f W q_{\lceil n/2 \rceil}
+g W q_{\lceil n/2 \rceil + 1}
+h W color=white height=20
+i W color=white height=6
+j W q_{n-1}
+k W q_n
+l W q_{n+1}
+
+a b SWAP
+k l SWAP
+b c SWAP
+j k SWAP
+
+d TOUCH
+f TOUCH
+g TOUCH
+h TOUCH
+
+c c SWAP
+f f SWAP
+g g SWAP
+j j SWAP
+
+d G $\textcolor{black}{\vdots}$ height=20 color=white
+h G $\textcolor{black}{\vdots}$ height=20 color=white
+
+f +g
+
+f M
+g M
