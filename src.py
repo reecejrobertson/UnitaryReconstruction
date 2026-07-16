@@ -8,6 +8,7 @@ from qiskit_aer.aerprovider import AerSimulator
 from qiskit.visualization import plot_state_city
 from qiskit_experiments.library import ProcessTomography
 from qiskit_ibm_runtime.fake_provider import FakeAthensV2
+from qiskit.quantum_info import DensityMatrix, partial_trace
 from qiskit_ibm_runtime import QiskitRuntimeService, SamplerV2
 
 #===============================================================================
@@ -245,28 +246,34 @@ class CnotTest:
         print('End visualization')
 
     def processTomography(self):
+        '''
+        Perform process tomography on distant CNOT gates.
+        '''
 
+        # Loop over each target qubit to perform process tomography.
         for targetQubit in self.targets:
 
             # Define a list with the control and target qubits.
-            qubitList = [self.control, targetQubit]
+            preparationList = [self.control, targetQubit]
+            measurementList= [targetQubit - 1, targetQubit]
 
             # Create new Experiment and QuantumCircuit objects.
             experiment = self.Experiment(targetQubit, 'process')
             circuit = QuantumCircuit(self.backend.num_qubits)
 
             # Apply the CNOT gate between the control and target qubits.
-            circuit.cx(self.control, targetQubit)
+            for i in range(self.control, targetQubit - 1):
+                circuit.swap(i, i + 1)
+            circuit.cx(targetQubit - 1, targetQubit)
             transpiledCircuit = transpile(circuit, self.backend, optimization_level=0)
+            display(transpiledCircuit.draw(output='mpl'))
             experiment.circuit = transpiledCircuit
 
             # Execute process tomography on the simulator.
             qptexp = ProcessTomography(
                 transpiledCircuit,
-                # physical_qubits=np.arange(0, self.backend.num_qubits),
-                measurement_indices=qubitList,
-                preparation_indices=qubitList,
-                # basis_indices=(qubitList, qubitList)
+                measurement_indices=measurementList,
+                preparation_indices=preparationList,
             )
             qptdata = qptexp.run(
                 backend=self.backend,
@@ -275,6 +282,7 @@ class CnotTest:
 
             # Extract the Choi matrix and Kraus operators
             choiMatrix = qptdata.analysis_results('state', dataframe=True).iloc[0].value
+            print(qptdata.analysis_results('state', dataframe=True).iloc[0].value)
             krausOps = choiToKraus(choiMatrix)
             krausList = [(krausOps[i].dag())*krausOps[i] for i in range(len(krausOps))]
             with open(f'{self.directory}/processTomography/choi/cx({self.control},{targetQubit});{self.deviceName}.txt', 'w+') as file:
@@ -287,6 +295,7 @@ class CnotTest:
 #===============================================================================
 
 def loadDevices():
+
     '''
     Load the IBM Quantum devices and their simulators.
     Returns:
