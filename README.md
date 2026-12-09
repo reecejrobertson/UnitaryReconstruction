@@ -26,7 +26,7 @@ The repository is organized as follows:
 
 ```text
 UnitaryReconstruction/
-├── UnitaryMatrices\_Mat/          # Unitary-matrix data
+├── UnitaryMatrices_Mat/          # Unitary-matrix data
 ├── archive/                       # Archived files
 ├── data/                          # Experimental or processed data
 ├── paperCircuits/                 # Circuits associated with the paper
