@@ -26,7 +26,7 @@ The repository is organized as follows:
 
 ```text
 UnitaryReconstruction/
-├── UnitaryMatrices_Mat/          # Unitary-matrix data
+├── UnitaryMatrices_Mat/           # Unitary-matrix data
 ├── archive/                       # Archived files
 ├── data/                          # Experimental or processed data
 ├── paperCircuits/                 # Circuits associated with the paper
@@ -35,9 +35,9 @@ UnitaryReconstruction/
 ├── README.md
 ├── calibrations.ipynb             # Calibration-related analysis
 ├── experiment-athens.ipynb        # Athens simulator experiments
-├── experiment-fez.ipynb            # Fez experiments
-├── experiment-kingston.ipynb       # Kingston experiments
-└── src.py                          # Source code for reconstruction and analysis
+├── experiment-fez.ipynb           # Fez experiments
+├── experiment-kingston.ipynb      # Kingston experiments
+└── src.py                         # Source code for reconstruction and analysis
 ```
 
 The notebooks organize the experiments by device or simulator. The `src.py` file contains shared source code, while `data/` and `UnitaryMatrices_Mat/` contain files used by the analyses. `paperCircuits/` contains circuits associated with the paper.
